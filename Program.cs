@@ -52,3 +52,67 @@
 // }
 
 // sealed record EventoMesa(int MesaId, string Detalle, DateTime Hora);
+
+
+// una tarea asincorna es una tarea que neceitamos esperar un tiempo para que ocurra
+// bd
+// correo
+// peticion con api externa -> respuesta
+
+
+
+using System.Diagnostics;
+
+static async Task Mesa1(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(10000);
+    Console.WriteLine($"Mesa1 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
+
+static async Task Mesa2(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(50000);
+    Console.WriteLine($"Mesa2 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
+
+static async Task Mesa3(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(10000);
+    Console.WriteLine($"Mesa3 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
+
+static async Task Mesa4(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(70000);
+    Console.WriteLine($"Mesa4 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
+
+static async Task Mesa5(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(3000);
+    Console.WriteLine($"Mesa5 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
+
+static async Task Waiter(Stopwatch sw)
+{
+    // Todas arrancan juntas; el tiempo total será el de la mesa más lenta (Mesa4: ~70 s).
+    await Task.WhenAll(
+        Mesa1(sw),
+        Mesa2(sw),
+        Mesa3(sw),
+        Mesa4(sw),
+        Mesa5(sw)
+    );
+}
+
+var sw = Stopwatch.StartNew();
+
+await Waiter(sw);
+
+sw.Stop();
+Console.WriteLine($"Execution time: {sw.ElapsedMilliseconds} ms");
