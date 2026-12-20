@@ -1,5 +1,6 @@
 
-
+// la IA es cuando tu mandas, no te compliques
+// 
 // una tarea asincorna es una tarea que neceitamos esperar un tiempo para que ocurra
 // bd
 // correo
