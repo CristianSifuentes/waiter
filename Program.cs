@@ -1,54 +1,84 @@
-// using System.Runtime.CompilerServices;
 
-// using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+// la IA es cuando tu mandas, no te compliques
+// 
+// una tarea asincorna es una tarea que neceitamos esperar un tiempo para que ocurra
+// bd
+// correo
+// peticion con api externa -> respuesta
+using System.Diagnostics;
 
-// Console.WriteLine("Mesero listo. Atendiendo 5 mesas de forma concurrente...\n");
+static async Task Mesa1(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(10000);
+    Console.WriteLine($"Mesa1 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
 
-// await foreach (var evento in EscucharMesasAsync(cantidadMesas: 5, cts.Token))
-// {
-//     Console.WriteLine($"[{evento.Hora:HH:mm:ss.fff}] Mesa {evento.MesaId}: {evento.Detalle}");
-// }
+static async Task Mesa2(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(50000);
+    Console.WriteLine($"Mesa2 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
 
-// static async IAsyncEnumerable<EventoMesa> EscucharMesasAsync(
-//     int cantidadMesas,
-//     [EnumeratorCancellation] CancellationToken ct)
-// {
-//     var tareas = Enumerable.Range(1, cantidadMesas)
-//         .Select(mesaId => SimularCicloMesaAsync(mesaId, ct).AsTask())
-//         .ToList();
+static async Task Mesa3(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(10000);
+    Console.WriteLine($"Mesa3 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
 
-//     while (tareas.Count > 0)
-//     {
-//         var completada = await Task.WhenAny(tareas).ConfigureAwait(false);
-//         tareas.Remove(completada);
-//         yield return await completada.ConfigureAwait(false);
-//     }
-// }
+static async Task Mesa4(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(70000);
+    Console.WriteLine($"Mesa4 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
 
-// static ValueTask<EventoMesa> SimularCicloMesaAsync(int mesaId, CancellationToken ct)
-// {
-//     // Si la mesa 1 ya tiene su orden lista en "caché", resolvemos sin asignar Task en el heap.
-//     if (mesaId == 1)
-//     {
-//         return ValueTask.FromResult(new EventoMesa(
-//             MesaId: mesaId,
-//             Detalle: "Orden entregada desde caché (sin espera).",
-//             Hora: DateTime.Now));
-//     }
+static async Task Mesa5(Stopwatch sw)
+{
+    var inicio = sw.Elapsed;
+    await Task.Delay(3000);
+    Console.WriteLine($"Mesa5 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+}
 
-//     return EsperarEventoMesaAsync(mesaId, ct);
-// }
+static async Task Waiter(Stopwatch sw)
+{
+    // Todas arrancan juntas; el tiempo total será el de la mesa más lenta (Mesa4: ~70 s).
+    
+    // crea una tarea que espera de forma asincrona sin bloquear el hilo,
+    // a que terminen todas las tareas que le pasas, si devuelven valores
+    // Task<T> te entrega sus resultados en un arreglo.
 
-// static async ValueTask<EventoMesa> EsperarEventoMesaAsync(int mesaId, CancellationToken ct)
-// {
-//     var delayMs = mesaId * 350;
-//     await Task.Delay(delayMs, ct).ConfigureAwait(false);
+    // ideal para crear varias operaciones independientes, ejecutar servicios
+    // externos en paraelo y quieres que el tiempo total sea el de la mas lenta, no la suma de todas
 
-//     var accion = mesaId == 4
-//         ? "Recogió orden nueva y volvió a llamar."
-//         : "Plato listo y entregado.";
 
-//     return new EventoMesa(mesaId, accion, DateTime.Now);
-// }
+    // espera a que las 3 acaben
+    await Task.WhenAll(
+        Mesa1(sw),
+        Mesa2(sw),
+        Mesa3(sw),
+        Mesa4(sw),
+        Mesa5(sw)
+    );
+}
 
-// sealed record EventoMesa(int MesaId, string Detalle, DateTime Hora);
+var sw = Stopwatch.StartNew();
+
+await Waiter(sw);
+
+sw.Stop();
+Console.WriteLine($"Execution time: {sw.ElapsedMilliseconds} ms");
+
+// si son tareas paralelas, no requieren que una se ejecute despues de la otra 
+
+/*
+manuel@MacBook-Air-de-Manuel waiter % dotnet run                         
+Mesa5 - tardó 3.00 s
+Mesa3 - tardó 10.00 s
+Mesa1 - tardó 10.00 s
+Mesa2 - tardó 50.00 s
+Mesa4 - tardó 70.00 s
+Execution time: 70009 ms
+*/
