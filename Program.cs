@@ -55,6 +55,17 @@ static async Task Waiter(Stopwatch sw)
 
 
     // espera a que las 3 acaben
+    
+    // En tu ejemplo ya ves el beneficio de la concurrencia 
+    // (tiempo total 70 s en vez de 143 s sumando 10 + 50 + 10 + 70 + 3),
+
+    // Pero Task.Delay no demuestra paralelismo real porque no quema CPU: solo programa un temporizador.
+
+    // En C#, Parallel (System.Threading.Tasks.Parallel) es una clase de la biblioteca TPL 
+    // (Task Parallel Library) de .NET que ejecuta bucles y bloques de código en paralelo 
+    // obre varios núcleos de CPU, sin que tengas que administrar hilos ni bloqueos a mano.
+
+
     await Task.WhenAll(
         Mesa1(sw),
         Mesa2(sw),
