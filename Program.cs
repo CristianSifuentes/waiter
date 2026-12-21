@@ -7,89 +7,73 @@
 // peticion con api externa -> respuesta
 using System.Diagnostics;
 
-static async Task Mesa1(Stopwatch sw)
+int [] tiemposMs 
+= [1000,5000,1000,7000,300];
+int  sumaTeoricaMs = tiemposMs.Sum();
+
+
+// I/O-Bound: Concurrencia (Task.WhenAll + Task.Delay)
+Console.WriteLine("=== 1. Concurrencia I/O-bound:");
+long memAntesIo = 
+ GC.GetAllocatedBytesForCurrentThread();
+ var swIo =
+   Stopwatch.StartNew();
+
+Console.WriteLine("memAntesIo: ", memAntesIo);
+
+await Task.WhenAll(
+    tiemposMs.Select((ms, Index) => AtenderMesaAsync(Index + 1, ms, swIo))
+);
+
+
+// Garbage Collector / Recolector de basura
+// sistema automatico de .NET que libera la memoria del 
+// monton administrado (managed heap)
+// ocupada por objetos que ya no se usan.
+
+// Gestion Automartica de memoria
+
+// los objetos se asignan en el heap con new 
+// Sin referencias restantes -> objeto inalcanzable
+// El GB libera periodicamente objetos inalcanzables
+// No se requieren llamadas mensuales a free() o delete
+
+// En C#, Dispose() es el método de la interfaz 
+// IDisposable que sirve para liberar recursos 
+// no administrados (como archivos, conexiones a 
+// bases de datos, sockets o handles del sistema 
+// operativo) de forma explícita y en cuanto terminas de usarlos
+
+
+swIo.Stop();
+long mesDespuesIo 
+= GC.GetAllocatedBytesForCurrentThread();
+double speedupIo 
+= (double)sumaTeoricaMs / swIo.ElapsedMilliseconds;
+
+Console.WriteLine($"Tiempo secuencial teorico: {sumaTeoricaMs} ms");
+Console.WriteLine($"Tiempo real con WhenAll: {swIo.ElapsedMilliseconds} ms (Speedup: {speedupIo:F2}x)");
+Console.WriteLine($"Memoria asignada (hilo actual): {mesDespuesIo - memAntesIo:N0} bytes\n");
+
+
+// 2. CPU-BOUND: Secuencial vs Paralelismo real (Task.Run en varios nucleos)
+const int cargaCpu = 40_000_000;
+
+Console.WriteLine("2-> CPU-Bound: secuencial (1 hilo)");
+var swCpuSeq = Stopwatch.StartNew();
+for(int i = 1; i <= 5; i++)
 {
-    var inicio = sw.Elapsed;
-    await Task.Delay(10000);
-    Console.WriteLine($"Mesa1 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
+    PrepararPlatoCPU(1, 1, new Stopwatch());
 }
 
-static async Task Mesa2(Stopwatch sw)
+static async Task AtenderMesaAsync(int mesaId, int delayMs, Stopwatch sw)
 {
-    var inicio = sw.Elapsed;
-    await Task.Delay(50000);
-    Console.WriteLine($"Mesa2 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
-}
+    Console.WriteLine("mesaId {0} delayMs {1} ", mesaId, delayMs);
+} 
 
-static async Task Mesa3(Stopwatch sw)
-{
-    var inicio = sw.Elapsed;
-    await Task.Delay(10000);
-    Console.WriteLine($"Mesa3 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
-}
 
-static async Task Mesa4(Stopwatch sw)
+static void PrepararPlatoCPU(int mesaId, int iteraciones, Stopwatch sw)
 {
-    var inicio = sw.Elapsed;
-    await Task.Delay(70000);
-    Console.WriteLine($"Mesa4 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
-}
-
-static async Task Mesa5(Stopwatch sw)
-{
-    var inicio = sw.Elapsed;
-    await Task.Delay(3000);
-    Console.WriteLine($"Mesa5 - tardó {(sw.Elapsed - inicio).TotalSeconds:F2} s");
-}
-
-static async Task Waiter(Stopwatch sw)
-{
-    // Todas arrancan juntas; el tiempo total será el de la mesa más lenta (Mesa4: ~70 s).
+    Console.WriteLine("mesaId{0}, iteraciones{1}", mesaId, iteraciones);
     
-    // crea una tarea que espera de forma asincrona sin bloquear el hilo,
-    // a que terminen todas las tareas que le pasas, si devuelven valores
-    // Task<T> te entrega sus resultados en un arreglo.
-
-    // ideal para crear varias operaciones independientes, ejecutar servicios
-    // externos en paraelo y quieres que el tiempo total sea el de la mas lenta, no la suma de todas
-
-
-    // espera a que las 3 acaben
-    
-    // En tu ejemplo ya ves el beneficio de la concurrencia 
-    // (tiempo total 70 s en vez de 143 s sumando 10 + 50 + 10 + 70 + 3),
-
-    // Pero Task.Delay no demuestra paralelismo real porque no quema CPU: solo programa un temporizador.
-
-    // En C#, Parallel (System.Threading.Tasks.Parallel) es una clase de la biblioteca TPL 
-    // (Task Parallel Library) de .NET que ejecuta bucles y bloques de código en paralelo 
-    // obre varios núcleos de CPU, sin que tengas que administrar hilos ni bloqueos a mano.
-
-
-    await Task.WhenAll(
-        Mesa1(sw),
-        Mesa2(sw),
-        Mesa3(sw),
-        Mesa4(sw),
-        Mesa5(sw)
-    );
 }
-
-var sw = Stopwatch.StartNew();
-
-await Waiter(sw);
-
-sw.Stop();
-Console.WriteLine($"Execution time: {sw.ElapsedMilliseconds} ms");
-
-// si son tareas paralelas, no requieren que una se ejecute despues de la otra 
-
-/*
-manuel@MacBook-Air-de-Manuel waiter % dotnet run                         
-Mesa5 - tardó 3.00 s
-Mesa3 - tardó 10.00 s
-Mesa1 - tardó 10.00 s
-Mesa2 - tardó 50.00 s
-Mesa4 - tardó 70.00 s
-Execution time: 70009 ms
-*/
